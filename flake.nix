@@ -27,7 +27,7 @@
       nixpkgs.overlays = [ (data_acq.overlays.default) ];
 
       # NTP time sync flag (network time protocol)
-      services.timesyncd.enable = true;
+      services.timesyncd.enable = false;
 
       # Disable needing a signature on bins
       nix.settings.require-sigs = false;
