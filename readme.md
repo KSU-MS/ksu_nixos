@@ -1,21 +1,80 @@
-pre-reqs:
+NixOS for the car computers. Every board runs the same thing (`modules/car-computer.nix`):
+the ksu_daq logger, the offload app, CAN, the car network and the users. The hosts only
+add board support.
+
+| Host | Board | Board support | Root drive |
+|---|---|---|---|
+| `pi5` | Raspberry Pi 5 | [nixos-raspberrypi](https://github.com/nvmd/nixos-raspberrypi) | SD card |
+| `orin-nx` | Jetson Orin NX 16GB, devkit carrier | [jetpack-nixos](https://github.com/anduril/jetpack-nixos), JetPack 6 | NVMe |
+| `xavier-nx` | Jetson Xavier NX (eMMC), devkit carrier | jetpack-nixos, JetPack 5 | NVMe (the eMMC keeps NVIDIA's boot chain B) |
+
+What it sets up:
+
+- **Vehicle:** `ksu.carComputer.vehicle` (default: ksu-ms-dbc's default vehicle) picks the
+  DBC and the CAN bitrate from ksu-ms-dbc's `vehicles.json`, the source of truth. Don't
+  set a bitrate here.
+- **CAN:** any `can*` interface comes up at that bitrate when it appears (systemd-networkd),
+  so a USB adapter can be plugged in after boot. The Kvaser USB driver is in every
+  board's kernel.
+- **Network:** `192.168.1.8/24` on Ethernet, plus DHCP for bench use on another LAN. Each
+  board also answers to `<hostname>.local`.
+- **Login:** `nixos` / `nixos`, or SSH key. `sudo` needs no password, for `deploy.sh`.
+- **VectorNav:** `ksu.vectornav.connection` is `breakout` (default: its frames arrive on
+  CAN), `usb` or `uart` (`/dev/vectornav`, see `modules/vectornav.nix`).
+- **Recordings:** in `/home/nixos/recordings`. The offload app is on port 3000, Foxglove
+  on 8765.
+
+## Pre-reqs
 
 - for non-nixOs systems that have the nix package manager installed:
     - enable nix flakes (Better tutorial in the ksu_daq repo)
-    - install `qemu-user-static qemu-user-binfmt qemu-user curl git` package then in `/etc/nix/nix.conf` add: 
-        `extra-platforms = aarch64-linux arm-linux` 
+    - install `qemu-user-static qemu-user-binfmt qemu-user curl git` package then in `/etc/nix/nix.conf` add:
+        `extra-platforms = aarch64-linux arm-linux`
         `trusted-users = root <your-user-here>`
     and restart
         `nix-daemon.service`
+- or use an aarch64 machine, or a remote aarch64 builder in `/etc/nix/machines`. With a
+  remote builder, pass `--option extra-platforms i686-linux` so that all aarch64 work
+  goes to it: on one NixOS laptop, emulated builds of the Jetson sources failed with
+  exit code 255 and no log.
 
+The Jetson kernels and the offload app take a while to build. Accept the flake's binary
+cache (`--accept-flake-config`) for the Pi kernel, or it builds from source too.
 
-- to build the flake defined image: `nix build .#images.rpi --system aarch64-linux`
+## First install
 
-typical workflow:
+- **Pi 5:** write the SD image from `nix build .#packages.aarch64-linux.pi5-sd`. Pis set
+  up with the old raspberry-pi-nix image need this once; they can't switch over.
+- **Jetsons:** import `nixosModules.jetson-host` on the machine doing the flashing, put
+  the module in recovery mode (FC REC to GND at power-on) and cable its USB-C port
+  straight to that machine. `lsusb -d 0955:` should show `7323` (Orin NX 16GB) or `7e19`
+  (Xavier NX). Then:
 
-1. build with either
-    - `nix build .#images.rpi_top --system aarch64-linux`
-2. `nix-copy-closure --to nixos@192.168.1.7 result/` (the output of this will have store path as part of output to switch to)
-3. `ssh nixos@192.168.1.7` (password is nixos)
-4. `sudo /nix/store/<hash-from-step-2>/bin/switch-to-configuration switch`
-5. profit
+      nix build .#flash-orin-nx           # or .#flash-xavier-nx
+      sudo ./result/bin/flash-orin-nx-nixos --erase-drive
+
+  This overwrites QSPI (including UEFI variables) and the **whole root drive**. A
+  flashing initrd exports the drive over USB, the script writes the image to it, then
+  programs QSPI and reboots. If the drive write fails, QSPI is left alone.
+  `.#flash-qspi-orin-nx` / `.#flash-qspi-xavier-nx` write the firmware only.
+
+## Updating
+
+Over SSH, from this repo:
+
+    ./deploy.sh <host> switch     # TARGET=nixos@192.168.1.8 on the car network
+
+| Change | Command |
+|---|---|
+| Packages, services, users, files | `switch` |
+| Unsure, or network, SSH or firewall | `test`, check it, then `switch` |
+| Kernel, initrd, kernel parameters | `boot`, then reboot |
+| Bad update, still reachable | `rollback` |
+
+`test` and `switch` revert by themselves after 3 minutes unless a new SSH login works.
+`./deploy.sh <host> status` shows generations, failed units and whether a reboot is
+needed. A board that doesn't boot can pick an older generation in its boot menu.
+
+## Updating the DBC or ksu_daq
+
+    nix flake update ksu-ms-dbc data_acq
