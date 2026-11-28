@@ -3,7 +3,10 @@
 { config, lib, pkgs, ... }:
 {
   # flash-initrd.nix is added by the flake for the full flash only.
-  imports = [ ./image.nix ];
+  imports = [
+    ./image.nix
+    ./kernel.nix
+  ];
 
   options.ksu.jetson.flashDisk = lib.mkOption {
     type = lib.types.str;
