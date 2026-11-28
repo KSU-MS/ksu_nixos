@@ -7,6 +7,7 @@ add board support.
 | `pi5` | Raspberry Pi 5 | [nixos-raspberrypi](https://github.com/nvmd/nixos-raspberrypi) | SD card |
 | `orin-nx` | Jetson Orin NX 16GB, devkit carrier | [jetpack-nixos](https://github.com/anduril/jetpack-nixos), JetPack 6 | NVMe |
 | `xavier-nx` | Jetson Xavier NX (eMMC), devkit carrier | jetpack-nixos, JetPack 5 | NVMe (the eMMC keeps NVIDIA's boot chain B) |
+| `virtual` | QEMU on a laptop, see [Without the car](#without-the-car) | | disk image on the laptop |
 
 What it sets up:
 
@@ -76,6 +77,25 @@ what cache.nixos.org already has and the raw Jetson disk images.
   flashing initrd exports the drive over USB, the script writes the image to it, then
   programs QSPI and reboots. If the drive write fails, QSPI is left alone.
   `.#flash-qspi-orin-nx` / `.#flash-qspi-xavier-nx` write the firmware only.
+
+## Without the car
+
+`virtual` is the same system as a QEMU VM on an x86_64 laptop, no root needed. Its `can0`
+is an emulated Kvaser PCI card bridged to a SocketCAN interface on the laptop, by default
+`vcan_daq`, the DAQ bus of kms-vcu's SIL VCU:
+
+    sudo tools/sil/setup_vcan.sh                 # in kms-vcu, once per boot
+    .pio/build/sil/program --healthy-ts          # in kms-vcu
+    nix run .#virtual                            # here; -- --can IF for another bus
+
+Foxglove (8765, 8766), the offload app (3000) and SSH (`ssh -p 2222 nixos@localhost`)
+are forwarded to localhost; recordings land in `~/.local/state/ksu-virtual/recordings`
+(the disk image is there too: delete it for a fresh start). Ctrl-a x quits. The emulated
+card drops some frames when the SIL VCU bursts, so watch data with it, but test with
+something else:
+
+- the logger alone, natively: `nix run github:KSU-MS/ksu_daq/cpp-logger -- -c vcan_daq`
+- automated checks: ksu_daq's `checks.x86_64-linux.vm-test`, all virtual CAN in one VM
 
 ## Updating
 

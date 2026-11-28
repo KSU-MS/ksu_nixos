@@ -77,6 +77,11 @@
         };
         orin-nx = jetsonSystem ./hosts/orin-nx;
         xavier-nx = jetsonSystem ./hosts/xavier-nx;
+        # QEMU on the laptop, beside kms-vcu's SIL; `nix run .#virtual`
+        virtual = nixpkgs.lib.nixosSystem {
+          specialArgs = { inherit inputs; };
+          modules = carComputer ++ [ ./hosts/virtual ];
+        };
       };
 
       # Import on the machine that flashes the Jetsons.
@@ -100,10 +105,13 @@
         # QSPI firmware only; leaves the root drive alone.
         flash-qspi-orin-nx = nixosConfigurations.orin-nx.config.system.build.flashScript;
         flash-qspi-xavier-nx = nixosConfigurations.xavier-nx.config.system.build.flashScript;
+
+        virtual = nixosConfigurations.virtual.config.system.build.runVirtual;
       };
 
       packages.aarch64-linux = {
         pi5-sd = nixosConfigurations.pi5.config.system.build.sdImage;
-      } // nixpkgs.lib.mapAttrs (_: c: c.config.system.build.toplevel) nixosConfigurations;
+      } // nixpkgs.lib.mapAttrs (_: c: c.config.system.build.toplevel)
+        (removeAttrs nixosConfigurations [ "virtual" ]);
     };
 }
