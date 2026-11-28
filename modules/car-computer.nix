@@ -52,6 +52,16 @@ in
       type = lib.types.str;
       default = "/home/nixos/recordings";
     };
+
+    logger = lib.mkOption {
+      type = lib.types.enum [ "python" "cpp" "both" ];
+      default = "both";
+      description = ''
+        Which logger runs. "both" while the C++ one proves itself on the car: the Python
+        logger as before, the C++ one on Foxglove port 8766 recording to
+        <recordingsDir>-cpp. "cpp" gives it port 8765 and recordingsDir.
+      '';
+    };
   };
 
   config = {
@@ -147,7 +157,7 @@ in
     '';
 
     services.data_writer = {
-      enable = true;
+      enable = cfg.logger != "cpp";
       user = "nixos";
       recordingsDir = cfg.recordingsDir;
       dbc = if cfg.vehicle == defaultVehicle
@@ -155,15 +165,26 @@ in
         else "${pkgs.can_pkg}/vehicles/car_${cfg.vehicle}.dbc";
     };
 
+    services.ksu_daq = {
+      enable = cfg.logger != "python";
+      inherit (cfg) vehicle;
+      user = "nixos";
+      recordingsDir = if cfg.logger == "both" then "${cfg.recordingsDir}-cpp" else cfg.recordingsDir;
+      port = if cfg.logger == "both" then 8766 else 8765;
+      # On the breakout the VectorNav's time arrives on CAN; over USB or UART it will come
+      # through the logger's own VectorNav reader, which doesn't exist yet
+      clockFromVectornav.enable = config.ksu.vectornav.connection == "breakout";
+    };
+
     services.data_offload_app = {
       enable = true;
       recordingsDir = cfg.recordingsDir;
     };
 
-    warnings = lib.optional (cfg.vehicle != defaultVehicle) ''
-      ksu.carComputer.vehicle = "${cfg.vehicle}": the logger's protobuf schema is still
+    warnings = lib.optional (cfg.vehicle != defaultVehicle && cfg.logger != "cpp") ''
+      ksu.carComputer.vehicle = "${cfg.vehicle}": the Python logger's protobuf schema is still
       generated from car.dbc (${defaultVehicle}), so frames only ${cfg.vehicle} has are
-      decoded but not logged.
+      decoded but not logged (the C++ logger is built per vehicle).
     '';
   };
 }

@@ -31,7 +31,7 @@
     };
 
     data_acq = {
-      url = "github:KSU-MS/ksu_daq/nixos-26.05";
+      url = "github:KSU-MS/ksu_daq/cpp-logger";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.can_pkg_flake.follows = "ksu-ms-dbc";
     };

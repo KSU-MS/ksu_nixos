@@ -51,16 +51,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1795812968,
-        "narHash": "sha256-o0CxR8yXTC2dlB7WAtdkZKk4lhQduRk/3buEv3g284s=",
+        "lastModified": 1795852979,
+        "narHash": "sha256-GVx/DQ1V5V7bK2hkXKsawhxSiqxqxzjEGpvSuceY9Lg=",
         "owner": "KSU-MS",
         "repo": "ksu_daq",
-        "rev": "de6d52c57e47fad5ed0d6b3411e5c5c9f35c68ec",
+        "rev": "b2a1d3e4416dc15c06bc3327c2791d09a8789907",
         "type": "github"
       },
       "original": {
         "owner": "KSU-MS",
-        "ref": "nixos-26.05",
+        "ref": "cpp-logger",
         "repo": "ksu_daq",
         "type": "github"
       }

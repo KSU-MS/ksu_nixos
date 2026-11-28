@@ -21,8 +21,15 @@ What it sets up:
 - **Login:** `nixos` / `nixos`, or SSH key. `sudo` needs no password, for `deploy.sh`.
 - **VectorNav:** `ksu.vectornav.connection` is `breakout` (default: its frames arrive on
   CAN), `usb` or `uart` (`/dev/vectornav`, see `modules/vectornav.nix`).
-- **Recordings:** in `/home/nixos/recordings`. The offload app is on port 3000, Foxglove
-  on 8765.
+- **Loggers:** `ksu.carComputer.logger` is `both` for now: the Python logger records to
+  `/home/nixos/recordings` with Foxglove on 8765 (the offload app is on port 3000), and
+  the C++ one (ksu_daq `services.ksu_daq`) records to `/home/nixos/recordings-cpp` with
+  Foxglove on 8766. `cpp` makes the C++ one the only logger, on 8765 and
+  `/home/nixos/recordings`. The C++ one needs a current Foxglove app (`foxglove.sdk.v1`).
+- **Clock:** with the VectorNav on the breakout, the C++ logger passes its time to chrony,
+  which sets the clock at the first GPS fix (the logger starts a new file then). Check on
+  the bench that `journalctl -u ksu_daq` doesn't say the time isn't a plausible date; if
+  it does, set `services.ksu_daq.clockFromVectornav.epoch = "gps"`.
 
 ## Pre-reqs
 
