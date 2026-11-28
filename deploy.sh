@@ -40,9 +40,15 @@ SSH=(ssh -o BatchMode=yes -o ConnectTimeout=10)
 remote() { "${SSH[@]}" "$TARGET" "$@"; }
 
 build() {
+    local system
     # extra-platforms keeps aarch64 work on the builder instead of emulating it.
-    nix build --max-jobs 1 --option extra-platforms i686-linux --no-link --print-out-paths \
-        "path:$HERE#nixosConfigurations.$HOST.config.system.build.toplevel"
+    system=$(nix build --max-jobs 1 --option extra-platforms i686-linux --no-link --print-out-paths \
+        "path:$HERE#nixosConfigurations.$HOST.config.system.build.toplevel")
+    # Share what was built, if this machine can write to the cache.
+    if [ -n "${CACHIX_AUTH_TOKEN-}" ] || [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/cachix/cachix.dhall" ]; then
+        "$HERE/cache-push.sh" "$system" >&2 || echo "warning: pushing to the cache failed" >&2
+    fi
+    echo "$system"
 }
 
 copy() {

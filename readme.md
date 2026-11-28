@@ -38,8 +38,20 @@ What it sets up:
   goes to it: on one NixOS laptop, emulated builds of the Jetson sources failed with
   exit code 255 and no log.
 
-The Jetson kernels and the offload app take a while to build. Accept the flake's binary
-cache (`--accept-flake-config`) for the Pi kernel, or it builds from source too.
+## Binary cache
+
+The Jetson kernels, L4T, the Pi kernel and the offload app take hours to build. Pass
+`--accept-flake-config` (or set `accept-flake-config = true`) to download them from
+[mathbrook.cachix.org](https://app.cachix.org/cache/mathbrook) and the Pi cache instead.
+That takes a nix user in `trusted-users`. A remote builder uses its own nix.conf, so add
+the cache there too:
+
+    extra-substituters = https://mathbrook.cachix.org https://nixos-raspberrypi.cachix.org
+    extra-trusted-public-keys = mathbrook.cachix.org-1:GH6dm1WHKRf7aFFUKHMTyXHPSiLO0QXR1kNKPKTGySI= nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI=
+
+With a write token (`nix run nixpkgs#cachix -- authtoken <token>`), `deploy.sh` pushes
+what it builds, and `./cache-push.sh <store path>...` pushes anything else. Both skip
+what cache.nixos.org already has and the raw Jetson disk images.
 
 ## First install
 

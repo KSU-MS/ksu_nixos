@@ -2,9 +2,14 @@
   description = "NixOS for KSU-MS's car computers (Pi 5, Jetson Orin NX, Jetson Xavier NX) running ksu_daq";
 
   # Cache to reduce build times dont worry about it
+  # mathbrook: the Jetson kernels, L4T and our packages, pushed by cache-push.sh
   nixConfig = {
-    extra-substituters = [ "https://nixos-raspberrypi.cachix.org" ];
+    extra-substituters = [
+      "https://mathbrook.cachix.org"
+      "https://nixos-raspberrypi.cachix.org"
+    ];
     extra-trusted-public-keys = [
+      "mathbrook.cachix.org-1:GH6dm1WHKRf7aFFUKHMTyXHPSiLO0QXR1kNKPKTGySI="
       "nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI="
     ];
   };
