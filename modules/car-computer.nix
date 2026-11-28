@@ -62,6 +62,12 @@ in
         <recordingsDir>-cpp. "cpp" gives it port 8765 and recordingsDir.
       '';
     };
+
+    control.enable = lib.mkEnableOption ''
+      ksu_daq_control on the DAQ bus: a torque ceiling for the VCU's supervisor, which only
+      ever commands less than the driver asks for (a fixed 240 Nm for now, the VCU's maximum,
+      so nothing is taken away)
+    '';
   };
 
   config = {
@@ -174,6 +180,13 @@ in
       # On the breakout the VectorNav's time arrives on CAN; over USB or UART it will come
       # through the logger's own VectorNav reader, which doesn't exist yet
       clockFromVectornav.enable = config.ksu.vectornav.connection == "breakout";
+    };
+
+    # can0 is the DAQ bus, at its bitrate (canBitrate)
+    services.ksu_daq_control = {
+      enable = cfg.control.enable;
+      inherit (cfg) vehicle;
+      user = "nixos";
     };
 
     services.data_offload_app = {

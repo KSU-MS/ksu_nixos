@@ -27,6 +27,9 @@ What it sets up:
   the C++ one (ksu_daq `services.ksu_daq`) records to `/home/nixos/recordings-cpp` with
   Foxglove on 8766. `cpp` makes the C++ one the only logger, on 8765 and
   `/home/nixos/recordings`. The C++ one needs a current Foxglove app (`foxglove.sdk.v1`).
+- **Controller:** `ksu.carComputer.control.enable` (off by default) runs ksu_daq's
+  `ksu_daq_control` on `can0`: a torque ceiling for the VCU's supervisor, which only ever
+  commands less than the driver asks for and takes over within 30 ms if it stops.
 - **Clock:** with the VectorNav on the breakout, the C++ logger passes its time to chrony,
   which sets the clock at the first GPS fix (the logger starts a new file then). Check on
   the bench that `journalctl -u ksu_daq` doesn't say the time isn't a plausible date; if
